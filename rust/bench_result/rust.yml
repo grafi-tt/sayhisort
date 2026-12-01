@@ -1,45 +1,45 @@
 Random:
   sayhisort:
-    elapsed_time_ms: 51.8030
+    elapsed_time_ms: 51.8948
   std::slice::sort:
-    elapsed_time_ms: 18.6690
+    elapsed_time_ms: 20.1520
 RandomSqrtKeys:
   sayhisort:
-    elapsed_time_ms: 47.8694
+    elapsed_time_ms: 49.9601
   std::slice::sort:
-    elapsed_time_ms: 7.7100
+    elapsed_time_ms: 8.6638
 RandomFewKeys:
   sayhisort:
-    elapsed_time_ms: 40.9748
+    elapsed_time_ms: 42.3729
   std::slice::sort:
-    elapsed_time_ms: 5.9772
+    elapsed_time_ms: 6.5737
 MostlyAscending:
   sayhisort:
-    elapsed_time_ms: 10.8352
+    elapsed_time_ms: 11.1544
   std::slice::sort:
-    elapsed_time_ms: 13.3285
+    elapsed_time_ms: 14.6828
 MostlyDescending:
   sayhisort:
-    elapsed_time_ms: 18.3740
+    elapsed_time_ms: 18.5909
   std::slice::sort:
-    elapsed_time_ms: 14.3943
+    elapsed_time_ms: 15.8674
 MostlyEqual:
   sayhisort:
-    elapsed_time_ms: 24.8729
+    elapsed_time_ms: 24.4682
   std::slice::sort:
-    elapsed_time_ms: 3.6173
+    elapsed_time_ms: 3.8392
 Ascending:
   sayhisort:
-    elapsed_time_ms: 6.6247
+    elapsed_time_ms: 6.9652
   std::slice::sort:
-    elapsed_time_ms: 0.4156
+    elapsed_time_ms: 0.2796
 Descending:
   sayhisort:
-    elapsed_time_ms: 13.3196
+    elapsed_time_ms: 13.7103
   std::slice::sort:
-    elapsed_time_ms: 0.3584
+    elapsed_time_ms: 0.3539
 Equal:
   sayhisort:
-    elapsed_time_ms: 2.6568
+    elapsed_time_ms: 3.0289
   std::slice::sort:
-    elapsed_time_ms: 0.4077
+    elapsed_time_ms: 0.2771

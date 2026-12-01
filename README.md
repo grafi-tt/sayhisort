@@ -113,7 +113,7 @@ cd bench_result
 
 ### Rust
 
-![Benchmark of the Rust implementation on Ryzen 9 9950X by 1.5M items of 64bit integers (rustc 1.99.0)](rust/bench_result/rust.png)
+![Benchmark of the Rust implementation on Ryzen 9 9950X by 1.5M items of 64bit integers (rustc 1.100.0)](rust/bench_result/rust.png)
 
 The Rust implementation has a benchmark ported from the C++ one, and its raw results are available in the [`rust/bench_result`](rust/bench_result/) directory. The standard stable sort `slice::sort` is clearly faster, but it achieves the speed by using O(N) extra space (at least N/2 items). Its algorithm is based on [driftsort](https://github.com/Voultapher/driftsort), which is described in detail in [its write-up](https://github.com/Voultapher/sort-research-rs/blob/main/writeup/driftsort_introduction/text.md).
 

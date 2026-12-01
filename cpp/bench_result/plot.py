@@ -67,7 +67,7 @@ def main():
     for d, name, toolchain in [
         (here, "gcc", "GCC 16.2.1"),
         (here, "clang", "Clang 23.1.4"),
-        (rust, "rust", "rustc 1.99.0"),
+        (rust, "rust", "rustc 1.100.0"),
     ]:
         with open(d / f"{name}.yml") as f:
             libs, benches, table = load_result(f)
