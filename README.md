@@ -70,14 +70,14 @@ sayhisort = { git = "https://github.com/grafi-tt/sayhisort", features = ["mini"]
 opt-level = "s"
 ```
 
-Sorting 64-bit integers by `sayhisort::sort` on x86-64 (rustc 1.99.0 with LTO) has the following code size.
+Sorting 64-bit integers by `sayhisort::sort` on x86-64 (rustc 1.100.0 with LTO) has the following code size.
 
 | | Code size (`"s"`) | Code size (`"z"`) |
 |---|---|---|
-| Default | 7850 bytes | 7489 bytes |
-| `mini` | 4072 bytes (-48%) | 3783 bytes (-49%) |
+| Default | 7838 bytes | 7477 bytes |
+| `mini` | 4060 bytes (-48%) | 3771 bytes (-50%) |
 
-TODO: Add the sorting time of `mini` compared to the default with `opt-level = "s"`, and of the default with `opt-level = "s"` compared to `opt-level = 3`, measured on the same machine as the [benchmarks](#benchmark).
+The sorting time of 1.5M 64-bit integers was measured on the same machine as the [benchmarks](#benchmark) (rustc 1.100.0 with `-C target-cpu=native`), and is compared by the geometric mean over the nine kinds of input data. With `opt-level = "s"`, the default takes 20% more time than with `opt-level = 3` (7-33% depending on the input data), and `mini` takes 33% more time than the default (1-74%). The slowdown of `mini` is the largest on `Ascending` and the smallest on `MostlyEqual` and `Equal`.
 
 The `mini` feature drops optimizations for superscalar execution, so the slowdown is expected to be smaller on simple cores with low instruction-level parallelism, though it hasn't been measured on them. See [the algorithm detail](#mini-feature-of-the-rust-implementation) for what it changes.
 
@@ -226,10 +226,10 @@ The sweep of Helix rotation is written as a double loop, split into blocks of th
 
 The `mini` feature of the Rust implementation removes the code that exists only for speed. Small cores, where the binary size matters, typically have low instruction-level parallelism and simple caches, so the choices below favor fewer instructions and memory passes over parallelism. Claude Opus 5.5 measured each change in code size, speed, instruction count, branch misses and cache misses.
 
-* **Forward merge only**: Every level merges from left to right, and the data buffer, moved to the end, is rotated back to the front. This costs a pass over the data per merge level, but removes the right-to-left instances of all merge routines, which is the largest saving (26% of the code at `opt-level = "s"`).
+* **Forward merge only**: Every level merges from left to right, and the data buffer, moved to the end, is rotated back to the front. This costs a pass over the data per merge level, but removes the right-to-left instances of all merge routines, which is the largest saving.
 * **Simple leaf sorting**: Short sequences are sorted by a single odd-even sort routine taking the length at runtime, instead of the specialized functions and their dispatcher. The specialization lets superscalar execution run independent compare-and-swaps in parallel, which small cores can't exploit.
 * **Plain merge**: The merge with the data buffer moves one item at a time, instead of the cross merge. Its slowdown mainly comes from branch misses, whose penalty is small on cores with short pipelines; the instruction count increases by only 2-3%.
-* **Helix rotation only**: Rotation always uses Helix rotation by a single loop. Vectorization doesn't matter here, so the sweep isn't split into blocks, and triple reversal isn't needed for short chunks. Unlike triple reversal, which passes the items twice, Helix rotation passes them once. (TODO: Add how much it reduces L1 data cache misses of the whole sort compared to triple reversal, measured on the same machine as the [benchmarks](#benchmark).) The remainder is computed by repeated subtraction, since cores such as Cortex-M0+ and RV32E have no divide instruction. The subtraction loop runs no more times than the swaps of the sweep.
+* **Helix rotation only**: Rotation always uses Helix rotation by a single loop. The remainder is computed by repeated subtraction, since cores such as Cortex-M0+ and RV32E have no divide instruction.
 * **In-place de-interleaving**: The imitation buffer is always de-interleaved by the O(K log(K)) algorithm, without the bin-sorting with the data buffer.
 
 ### Binary search sub-algorithm detail
