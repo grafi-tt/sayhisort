@@ -2,6 +2,15 @@
 name = "sayhisort"
 version = "0.1.0"
 edition = "2024"
+# Must match the toolchain of the `msrv` job in `.github/workflows/rust.yml`.
+rust-version = "1.88"
+description = "Fast, in-place and stable block merge sort, which works in no_std without allocation"
+license = "CC0-1.0"
+repository = "https://github.com/grafi-tt/sayhisort"
+readme = "../README.md"
+keywords = ["sort", "sorting", "stable", "in-place", "no-std"]
+categories = ["algorithms", "no-std", "no-std::no-alloc"]
+exclude = ["bench_result"]
 
 [lib]
 # Avoid listing unit tests as ignored by `cargo bench`.

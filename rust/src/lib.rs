@@ -3,13 +3,12 @@
 //! SayhiSort sorts a slice in O(*n* \* log(*n*)) worst-case time, without allocating any memory. It's a port of the
 //! C++ implementation in the same repository, and shares the same algorithm.
 //!
-//! The functions are drop-in replacements for [`slice::sort`] and [`slice::sort_by`]:
+//! The functions have the same semantics as [`slice::sort`] and [`slice::sort_by`]. The crate is `#![no_std]` and
+//! never allocates memory. In contrast, [`slice::sort`] is unavailable without the `alloc` crate, since it requires a
+//! heap allocator for its working buffer.
 //!
-//! * The crate is `#![no_std]` and never allocates memory, whereas [`slice::sort`] requires a heap allocator for its
-//!   working buffer.
-//! * Items need not be [`Copy`], [`Clone`] or [`Default`], and zero-sized types are supported.
-//! * Memory safety is guaranteed even when the comparator is inconsistent or panics. The slice is left as a
-//!   permutation of the input, without double drop or leak.
+//! Like the standard library, memory safety is guaranteed even when the comparator is inconsistent or panics. The
+//! slice is left as a permutation of the input, without double drop or leak.
 //!
 //! # Examples
 //!

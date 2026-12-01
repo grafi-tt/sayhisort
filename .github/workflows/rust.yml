@@ -33,7 +33,17 @@ jobs:
       run: rustup update stable --no-self-update && rustup default stable && rustup target add riscv32imc-unknown-none-elf
     - name: Build for bare-metal target
       # Fails if the library accidentally depends on std.
-      run: cargo build --lib --target riscv32imc-unknown-none-elf
+      run: cargo build --lib --target riscv32imc-unknown-none-elf && cargo build --lib --target riscv32imc-unknown-none-elf --features mini
+
+  msrv:
+    # Checks `rust-version` in Cargo.toml.
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v5
+    - name: Install toolchain
+      run: rustup toolchain install 1.88 --profile minimal --no-self-update && rustup default 1.88
+    - name: Build
+      run: cargo build --lib && cargo build --lib --features mini
 
   test:
     runs-on: ${{ matrix.os }}
@@ -56,6 +66,10 @@ jobs:
     - name: Test (release)
       # The optimized build may expose undefined behavior differently.
       run: cargo test --release
+    - name: Test with mini (debug)
+      run: cargo test --features mini
+    - name: Test with mini (release)
+      run: cargo test --release --features mini
 
   test-i686:
     # 32-bit usize exercises index arithmetic in a narrower width. Integration tests use the library built as no_std.
@@ -70,3 +84,7 @@ jobs:
       run: cargo test --target i686-unknown-linux-gnu
     - name: Test (release)
       run: cargo test --release --target i686-unknown-linux-gnu
+    - name: Test with mini (debug)
+      run: cargo test --features mini --target i686-unknown-linux-gnu
+    - name: Test with mini (release)
+      run: cargo test --release --features mini --target i686-unknown-linux-gnu
