@@ -54,18 +54,18 @@ pub fn sort<T: Ord>(v: &mut [T]);
 pub fn sort_by<T, F: FnMut(&T, &T) -> Ordering>(v: &mut [T], compare: F);
 ```
 
-The crate is `#![no_std]` and **never allocates memory**. In contrast, `slice::sort` is unavailable without the `alloc` crate, since it requires a heap allocator for its working buffer, and `core` only provides the unstable `slice::sort_unstable`. CI checks that the crate builds for a bare-metal RISC-V target (`riscv32imc-unknown-none-elf`), and tests run on 64-bit Linux, macOS and Windows, and on 32-bit x86 Linux.
-
-Items need not be `Copy`, `Clone` or `Default`, and zero-sized types are supported. Like the standard library, it guarantees memory safety even when the comparator is inconsistent or panics: the slice is left as a permutation of the input, without double drop or leak.
+The crate is `#![no_std]` and never allocates memory. In contrast, `slice::sort` is unavailable without the `alloc` crate, since it requires a heap allocator for its working buffer, and `core` only provides the unstable `slice::sort_unstable`.
 
 #### Smaller code with the `mini` feature
 
-For targets where the binary size matters, such as microcontrollers, the `mini` feature makes the code about half as large at some cost of speed. It's intended to be used with `opt-level = "s"` or `"z"`. Set the opt-level of the profile itself, not a per-package override for `sayhisort`, because the generic sort functions are compiled in the crate that calls them.
+For targets where the binary size matters, such as microcontrollers, the `mini` feature makes the code about half as large at some cost of speed. It's intended to be used with `opt-level = "s"` or `"z"` for the whole project.
 
 ```toml
 [dependencies]
 sayhisort = { git = "https://github.com/grafi-tt/sayhisort", features = ["mini"] }
 
+# Applies to the whole project. A per-package override for `sayhisort` has little effect,
+# since its generic sort functions are compiled in the crate that calls them.
 [profile.release]
 opt-level = "s"
 ```
@@ -115,7 +115,7 @@ cd bench_result
 
 ![Benchmark of the Rust implementation on Ryzen 9 9950X by 1.5M items of 64bit integers (rustc 1.99.0)](rust/bench_result/rust.png)
 
-The Rust implementation has a benchmark ported from the C++ one, and its raw results are available in the [`rust/bench_result`](rust/bench_result/) directory. The standard `slice::sort` is stable and fast at the cost of O(N) extra space (at least N/2 items). Its algorithm is based on [driftsort](https://github.com/Voultapher/driftsort), which is described in detail in [its write-up](https://github.com/Voultapher/sort-research-rs/blob/main/writeup/driftsort_introduction/text.md).
+The Rust implementation has a benchmark ported from the C++ one, and its raw results are available in the [`rust/bench_result`](rust/bench_result/) directory. The standard stable sort `slice::sort` is clearly faster, but it achieves the speed by using O(N) extra space (at least N/2 items). Its algorithm is based on [driftsort](https://github.com/Voultapher/driftsort), which is described in detail in [its write-up](https://github.com/Voultapher/sort-research-rs/blob/main/writeup/driftsort_introduction/text.md).
 
 To regenerate the plot, run the benchmark before `./plot.py` in the C++ section as follows.
 
@@ -222,16 +222,6 @@ Each sweep of Helix rotation swaps two ranges whose distance equals the length o
 
 The sweep of Helix rotation is written as a double loop, split into blocks of the shorter length. GCC vectorizes a single loop with a runtime check of the dependence distance, but Clang only checks whether the swapped ranges overlap at all, and always falls back to the scalar loop. The two ranges in each block are adjacent and don't overlap, so both compilers auto-vectorize the loop. This makes the sort of 64-bit integers 1-11% faster than the previous scalar implementation. No explicit SIMD code is used, and the Rust implementation relies on the same auto-vectorization.
 
-### `mini` feature of the Rust implementation
-
-The `mini` feature of the Rust implementation removes the code that exists only for speed. Small cores, where the binary size matters, typically have low instruction-level parallelism and simple caches, so the choices below favor fewer instructions and memory passes over parallelism. Claude Opus 5.5 measured each change in code size, speed, instruction count, branch misses and cache misses.
-
-* **Forward merge only**: Every level merges from left to right, and the data buffer, moved to the end, is rotated back to the front. This costs a pass over the data per merge level, but removes the right-to-left instances of all merge routines, which is the largest saving.
-* **Simple leaf sorting**: Short sequences are sorted by a single odd-even sort routine taking the length at runtime, instead of the specialized functions and their dispatcher. The specialization lets superscalar execution run independent compare-and-swaps in parallel, which small cores can't exploit.
-* **Plain merge**: The merge with the data buffer moves one item at a time, instead of the cross merge. Its slowdown mainly comes from branch misses, whose penalty is small on cores with short pipelines; the instruction count increases by only 2-3%.
-* **Helix rotation only**: Rotation always uses Helix rotation by a single loop. The remainder is computed by repeated subtraction, since cores such as Cortex-M0+ and RV32E have no divide instruction.
-* **In-place de-interleaving**: The imitation buffer is always de-interleaved by the O(K log(K)) algorithm, without the bin-sorting with the data buffer.
-
 ### Binary search sub-algorithm detail
 
 Uses [monobound binary search](https://github.com/scandum/binary_search). In general, the number of comparisons to identify an item from N choices is at most ceil(log2(N)). The routine always performs this fixed number of comparisons. Though there is a redundant comparison, its simple loop, friendly to branch prediction, certainly wins.
@@ -239,6 +229,16 @@ Uses [monobound binary search](https://github.com/scandum/binary_search). In gen
 ### Optimal sequence division technique
 
 Data are divided into sequences as evenly as possible if the input length is non-power-of-2. In principle, the length of each sequence is treated as a rational number. Actual implementation uses bit operations for the sake of efficiency. The author learned this technique from [WikiSort](https://github.com/BonzaiThePenguin/WikiSort/blob/master/Chapter%202.%20Merging.md).
+
+### `mini` feature of the Rust implementation
+
+The `mini` feature of the Rust implementation removes some optimizations that increase code size.
+
+* **Forward merge only**: Every level merges from left to right, and the data buffer, moved to the end, is rotated back to the front. This costs a pass over the data per merge level, but removes the right-to-left instances of all merge routines, which is the largest saving.
+* **Simple leaf sorting**: Short sequences are sorted by a single odd-even sort routine taking the length at runtime, instead of the specialized functions and their dispatcher. The specialization lets superscalar execution run independent compare-and-swaps in parallel, which small cores can't exploit.
+* **Plain merge**: The merge with the data buffer moves one item at a time, instead of the cross merge. Its slowdown mainly comes from branch misses, whose penalty is small on cores with short pipelines.
+* **Helix rotation only**: Rotation always uses Helix rotation by a single loop. The remainder is computed by repeated subtraction, since cores such as Cortex-M0+ and RV32E have no divide instruction.
+* **In-place de-interleaving**: The imitation buffer is always de-interleaved by the O(K log(K)) algorithm, without the bin-sorting with the data buffer.
 
 ## License
 
