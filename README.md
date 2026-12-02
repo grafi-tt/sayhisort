@@ -44,7 +44,7 @@ The Rust implementation in the [`rust`](rust/) directory is a port of the C++ on
 
 ```toml
 [dependencies]
-sayhisort = { git = "https://github.com/grafi-tt/sayhisort" }
+sayhisort = "0.1.0"
 ```
 
 It provides the following functions, which have the same semantics as `slice::sort` and `slice::sort_by`.
