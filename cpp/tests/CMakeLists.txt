@@ -3,19 +3,23 @@ if(POLICY CMP0135)
   cmake_policy(SET CMP0135 NEW)
 endif()
 
+add_library(
+  sayhisort_test_util OBJECT
+  sayhisort_test_util.cc
+  sayhisort_test_util.h
+)
+add_subdirectory(picoseeder)
+target_link_libraries(sayhisort_test_util PRIVATE picoseeder)
+
 add_executable(
   sayhisort_test
   sayhisort_test.cc
-  sayhisort_test_util.cc
-  sayhisort_test_util.h
 )
 add_test(NAME sayhisort_test COMMAND $<TARGET_FILE:sayhisort_test>)
 
 add_executable(
   sayhisort_cpp20_test
   sayhisort_cpp20_test.cc
-  sayhisort_test_util.cc
-  sayhisort_test_util.h
 )
 target_compile_features(sayhisort_cpp20_test PRIVATE cxx_std_20)
 add_test(NAME sayhisort_cpp20_test COMMAND $<TARGET_FILE:sayhisort_cpp20_test>)
@@ -26,8 +30,6 @@ add_executable(
   sayhisort_bench_data.cc
   sayhisort_bench_data.h
   sayhisort_profile_util.h
-  sayhisort_test_util.cc
-  sayhisort_test_util.h
 )
 target_compile_features(sayhisort_bench PRIVATE cxx_std_20)
 add_test(NAME sayhisort_bench COMMAND $<TARGET_FILE:sayhisort_bench>)
@@ -79,16 +81,20 @@ add_subdirectory(third_party)
 target_link_libraries(
   sayhisort_test PRIVATE
   sayhisort
+  sayhisort_test_util
   GTest::gtest_main
 )
+
 target_link_libraries(
   sayhisort_cpp20_test PRIVATE
   sayhisort
+  sayhisort_test_util
   GTest::gtest_main
 )
 
 target_link_libraries(sayhisort_bench PRIVATE
   sayhisort
+  sayhisort_test_util
   sayhisort_bench_runner
   sayhisort_profile_bench_runner
   stablesort_bench_runner

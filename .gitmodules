@@ -1,0 +1,3 @@
+[submodule "cpp/tests/picoseeder"]
+	path = cpp/tests/picoseeder
+	url = https://github.com/grafi-tt/picoseeder.git
