@@ -4,11 +4,9 @@
 
 namespace sayhisort::test {
 
-std::mt19937_64 GetRNG(int seed, std::initializer_list<const char*> name) {
-    picoseeder::Seeder s{seed};
-    for (const char* n : name) {
-        s << n;
-    }
+std::mt19937_64 GetRNG(int global_seed, const char* suite_name, const char* test_name) {
+    picoseeder::Seeder s;
+    s << global_seed << suite_name << test_name;
     std::seed_seq seq = s.emit_seed_seq();
     return std::mt19937_64{seq};
 }

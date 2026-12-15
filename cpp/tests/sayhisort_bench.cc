@@ -26,7 +26,7 @@ int main() {
 
     YamlReporter reporter(std::cout);
 
-    constexpr int seed = 42;
+    constexpr int global_seed = 42;
     constexpr uint64_t kSize = 1500000;
 
 #define BENCHDATA(name)                                                        \
@@ -43,7 +43,7 @@ int main() {
     std::vector<uint64_t> expected(kSize);
     for (auto [name, fn] : kBenchData) {
         reporter.push_key(name);
-        const std::mt19937_64 gen = GetRNG(seed, {"SayhiSortBench", "::", name});
+        const std::mt19937_64 gen = GetRNG(global_seed, "SayhiSortBench", name);
 
         std::mt19937_64 tmpgen = gen;
         fn(data.data(), kSize, tmpgen);

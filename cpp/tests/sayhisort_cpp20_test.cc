@@ -17,11 +17,11 @@ namespace {
 using namespace sayhisort::test;
 
 std::mt19937_64 GetPerTestRNG() {
-    int seed = testing::UnitTest::GetInstance()->random_seed();
+    int global_seed = testing::UnitTest::GetInstance()->random_seed();
     const auto* test_info = testing::UnitTest::GetInstance()->current_test_info();
     const char* suite_name = test_info->test_suite_name();
     const char* test_name = test_info->name();
-    return GetRNG(seed, {suite_name, "::", test_name});
+    return GetRNG(global_seed, suite_name, test_name);
 }
 
 TEST(SayhiSortTest, SortCpp20API) {
