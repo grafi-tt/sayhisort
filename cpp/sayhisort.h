@@ -1515,7 +1515,8 @@ SAYHISORT_CONSTEXPR_SWAP diff_t<Iterator> CollectKeys(Iterator first, Iterator l
 }
 
 template <typename Iterator, typename Comp, typename Proj>
-SAYHISORT_CONSTEXPR_SWAP Iterator Sort(Iterator first, Iterator last, IterComp<Comp, Proj> iter_comp) {
+SAYHISORT_NOINLINE SAYHISORT_CONSTEXPR_SWAP Iterator Sort(Iterator first, Iterator last,
+                                                          IterComp<Comp, Proj> iter_comp) {
     diff_t<Iterator> len = last - first;
     if (len <= 8) {
         Sort0To8(first, len, iter_comp);
