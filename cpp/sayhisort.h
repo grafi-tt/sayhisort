@@ -1616,7 +1616,4 @@ SAYHISORT_CONSTEXPR_SWAP Iterator sort(Iterator first, Sentinel last, Comp comp 
 #undef SAYHISORT_PERF_TRACE
 #endif
 
-#undef SAYHISORT_ALWAYS_INLINE
-#undef SAYHISORT_NOINLINE
-
 #endif  // SAYHISORT_H
