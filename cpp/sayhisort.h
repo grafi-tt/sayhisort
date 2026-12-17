@@ -1562,7 +1562,6 @@ SAYHISORT_CONSTEXPR_SWAP Iterator Sort(Iterator first, Iterator last, IterComp<C
                 MergeOneLevel<false>(imit, imit + ctrl.imit_len, data, ctrl, p, iter_comp);
             }
         } else {
-            // Layout: [ imit | data | buf ], which is [ buf | data | imit ] when reversed.
             MergeOneLevel<true>(ReversedIterator{imit + p.num_blocks - 2}, ReversedIterator{last},
                                 ReversedIterator{last - ctrl.buf_len}, ctrl, p, iter_comp);
         }
