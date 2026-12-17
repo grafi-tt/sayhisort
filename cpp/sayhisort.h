@@ -27,15 +27,12 @@
 // per merge are kept out of it.
 #if defined(__GNUC__)
 #define SAYHISORT_ALWAYS_INLINE __attribute__((always_inline)) inline
-#define SAYHISORT_ALWAYS_INLINE_LAMBDA __attribute__((always_inline))
 #define SAYHISORT_NOINLINE __attribute__((noinline))
 #elif defined(_MSC_VER)
 #define SAYHISORT_ALWAYS_INLINE __forceinline
-#define SAYHISORT_ALWAYS_INLINE_LAMBDA
 #define SAYHISORT_NOINLINE __declspec(noinline)
 #else
 #define SAYHISORT_ALWAYS_INLINE inline
-#define SAYHISORT_ALWAYS_INLINE_LAMBDA
 #define SAYHISORT_NOINLINE
 #endif
 
@@ -736,6 +733,26 @@ struct BlockingParam {
 };
 
 template <bool has_buf, typename Iterator, typename Comp, typename Proj>
+SAYHISORT_ALWAYS_INLINE SAYHISORT_CONSTEXPR_SWAP MergeResult<Iterator> DispatchMerge(bool is_xs_from_right,
+                                                                                     Iterator& buf, Iterator xs,
+                                                                                     Iterator ys, Iterator ys_last,
+                                                                                     IterComp<Comp, Proj> iter_comp) {
+    if constexpr (has_buf) {
+        if (is_xs_from_right) {
+            return MergeWithBuf<true>(buf, xs, ys, ys_last, iter_comp);
+        } else {
+            return MergeWithBuf<false>(buf, xs, ys, ys_last, iter_comp);
+        }
+    } else {
+        if (is_xs_from_right) {
+            return MergeWithoutBuf<true>(xs, ys, ys_last, iter_comp);
+        } else {
+            return MergeWithoutBuf<false>(xs, ys, ys_last, iter_comp);
+        }
+    }
+}
+
+template <bool has_buf, typename Iterator, typename Comp, typename Proj>
 SAYHISORT_ALWAYS_INLINE SAYHISORT_CONSTEXPR_SWAP void MergeAdjacentBlocks(Iterator imit, Iterator& buf, Iterator blocks,
                                                                           const BlockingParam<diff_t<Iterator>>& p,
                                                                           Iterator mid_key,
@@ -789,22 +806,7 @@ SAYHISORT_ALWAYS_INLINE SAYHISORT_CONSTEXPR_SWAP void MergeAdjacentBlocks(Iterat
             }
         }
 
-        MergeResult mr = ([&]() SAYHISORT_ALWAYS_INLINE_LAMBDA {
-            if constexpr (has_buf) {
-                if (xs_origin == kLeft) {
-                    return MergeWithBuf<false>(buf, xs, ys, ys_last, iter_comp);
-                } else {
-                    return MergeWithBuf<true>(buf, xs, ys, ys_last, iter_comp);
-                }
-            } else {
-                if (xs_origin == kLeft) {
-                    return MergeWithoutBuf<false>(xs, ys, ys_last, iter_comp);
-                } else {
-                    return MergeWithoutBuf<true>(xs, ys, ys_last, iter_comp);
-                }
-            }
-        })();
-
+        MergeResult<Iterator> mr = DispatchMerge<has_buf>(xs_origin == kRight, buf, xs, ys, ys_last, iter_comp);
         xs = mr.rest;
         last_block_before_ys = xs;
         xs_origin = static_cast<BlockOrigin>(static_cast<bool>(xs_origin) ^ mr.xs_consumed);
@@ -1624,7 +1626,6 @@ SAYHISORT_CONSTEXPR_SWAP Iterator sort(Iterator first, Sentinel last, Comp comp 
 #endif
 
 #undef SAYHISORT_ALWAYS_INLINE
-#undef SAYHISORT_ALWAYS_INLINE_LAMBDA
 #undef SAYHISORT_NOINLINE
 
 #endif  // SAYHISORT_H
