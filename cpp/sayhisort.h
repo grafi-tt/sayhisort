@@ -22,9 +22,6 @@
 #define SAYHISORT_CONSTEXPR_SWAP
 #endif
 
-// Fix inlining decisions, instead of depending on the compiler's heuristic threshold.
-// MergeOneLevel is the boundary: routines in the merge loop are always inlined into it, and the routines running once
-// per merge are kept out of it.
 #if defined(__GNUC__)
 #define SAYHISORT_ALWAYS_INLINE __attribute__((always_inline)) inline
 #define SAYHISORT_NOINLINE __attribute__((noinline))
@@ -831,8 +828,6 @@ SAYHISORT_ALWAYS_INLINE SAYHISORT_CONSTEXPR_SWAP void MergeBlocking(Iterator imi
 
     MergeAdjacentBlocks<has_buf>(imit, buf, blocks, p, mid_key, iter_comp);
 
-    // `imit_len` is 0 if there are only two blocks, e.g. no keys are collected. Skip the call in that case, since the
-    // prologue and epilogue of `DeinterleaveImitation` may be costly (e.g. saving registers and vzeroupper).
     if (!imit_len) {
         return;
     }
@@ -1595,7 +1590,6 @@ template <::std::random_access_iterator I, ::std::sentinel_for<I> S, typename Co
           typename Proj = ::std::identity>
     requires ::std::indirectly_swappable<I> && ::std::indirect_strict_weak_order<Comp, ::std::projected<I, Proj>>
 SAYHISORT_CONSTEXPR_SWAP I sort(I first, S last, Comp comp = {}, Proj proj = {}) {
-    // The sentinel may not be sized, so find the end iterator in the same way as `std::ranges::sort`.
     return detail::Sort(first, ::std::ranges::next(first, last), detail::IterComp{comp, proj});
 }
 
@@ -1604,10 +1598,7 @@ template <::std::ranges::random_access_range R, typename Comp = ::std::ranges::l
              ::std::indirect_strict_weak_order<Comp, ::std::projected<::std::ranges::iterator_t<R>, Proj>>
 SAYHISORT_CONSTEXPR_SWAP ::std::ranges::borrowed_iterator_t<R> sort(R&& range, Comp comp = {}, Proj proj = {}) {
     auto first = ::std::ranges::begin(range);
-    // The sentinel may not be sized (e.g. `std::views::take_while`), so find the end iterator in the same way as
-    // `std::ranges::sort`.
-    auto last = ::std::ranges::next(first, ::std::ranges::end(range));
-    return detail::Sort(first, last, detail::IterComp{comp, proj});
+    return detail::Sort(first, ::std::ranges::next(first, ::std::ranges::end(range)), detail::IterComp{comp, proj});
 }
 
 #else
