@@ -530,7 +530,7 @@ SAYHISORT_ALWAYS_INLINE SAYHISORT_CONSTEXPR_SWAP MergeResult<Iterator> MergeWith
  * @param blocks
  *   @pre [imit, imit + imit_len) and [blocks, blocks + num_blocks * block_len) are non-overlapping
  * @param imit_len
- *   @pre imit_len is a non-negative multiple of 2
+ *   @pre imit_len is a positive multiple of 2
  * @param block_len
  *   @pre block_len is positive
  * @param iter_comp
@@ -540,10 +540,6 @@ SAYHISORT_NOINLINE SAYHISORT_CONSTEXPR_SWAP Iterator InterleaveBlocks(Iterator i
                                                                       diff_t<Iterator> imit_len,
                                                                       diff_t<Iterator> block_len,
                                                                       IterComp<Comp, Proj> iter_comp) {
-    if (!imit_len) {
-        return imit;
-    }
-
     // Algorithm similar to wikisort's block movement
     // https://github.com/BonzaiThePenguin/WikiSort/blob/master/Chapter%203.%20In-Place.md
     //
@@ -552,7 +548,6 @@ SAYHISORT_NOINLINE SAYHISORT_CONSTEXPR_SWAP Iterator InterleaveBlocks(Iterator i
     // We pick the least block `least_left` from `left_permuted` by linear search.
     // Then we compare `least_left` with `right[0]`, and swap the selected block for
     // `left_permuted[0]`.
-
     auto swapBlock = [block_len](Iterator a, Iterator b) {
         if (a == b) {
             return;
@@ -824,17 +819,20 @@ SAYHISORT_ALWAYS_INLINE SAYHISORT_CONSTEXPR_SWAP void MergeBlocking(Iterator imi
                                                                     IterComp<Comp, Proj> iter_comp) {
     // Skip interleaving the first block and the last one, which may have shorter length.
     diff_t<Iterator> imit_len = p.num_blocks - 2;
-    Iterator mid_key = InterleaveBlocks(imit, blocks + p.first_block_len, imit_len, p.block_len, iter_comp);
+
+    Iterator mid_key = imit;
+    if (imit_len) {
+        mid_key = InterleaveBlocks(imit, blocks + p.first_block_len, imit_len, p.block_len, iter_comp);
+    }
 
     MergeAdjacentBlocks<has_buf>(imit, buf, blocks, p, mid_key, iter_comp);
 
-    if (!imit_len) {
-        return;
-    }
-    if constexpr (has_buf) {
-        DeinterleaveImitation(imit, imit_len, buf, mid_key, iter_comp);
-    } else {
-        DeinterleaveImitation(imit, imit_len, mid_key, iter_comp);
+    if (imit_len) {
+        if constexpr (has_buf) {
+            DeinterleaveImitation(imit, imit_len, buf, mid_key, iter_comp);
+        } else {
+            DeinterleaveImitation(imit, imit_len, mid_key, iter_comp);
+        }
     }
 }
 

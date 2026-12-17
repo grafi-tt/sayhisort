@@ -8,7 +8,7 @@ use crate::utils::{BoolFlag, Flag, Pos, rotate};
 ///
 /// # Safety
 ///
-/// * `imit_len` is a multiple of 2, and `block_len` is positive.
+/// * `imit_len` is a positive multiple of 2, and `block_len` is positive.
 /// * `[imit, imit + imit_len)` and `[blocks, blocks + imit_len * block_len)` don't overlap.
 #[inline(never)]
 unsafe fn interleave_blocks<T, P: Pos<T>, F: FnMut(&T, &T) -> bool>(
@@ -19,10 +19,6 @@ unsafe fn interleave_blocks<T, P: Pos<T>, F: FnMut(&T, &T) -> bool>(
     f: &mut F,
 ) -> P {
     unsafe {
-        if imit_len == 0 {
-            return imit;
-        }
-
         let swap_block = |mut a: P, mut b: P| {
             if a == b {
                 return;
@@ -329,19 +325,20 @@ pub unsafe fn merge_blocking<T, P: Pos<T>, F: FnMut(&T, &T) -> bool, B: BoolFlag
 ) {
     unsafe {
         let imit_len = p.num_blocks - 2;
-        let mid_key = interleave_blocks(imit, blocks.add(p.first_block_len), imit_len, p.block_len, f);
+        let mut mid_key = imit;
+        if imit_len != 0 {
+            mid_key = interleave_blocks(imit, blocks.add(p.first_block_len), imit_len, p.block_len, f);
+        }
 
         merge_adjacent_blocks(imit, buf, blocks, p, mid_key, f, has_buf);
 
-        // Skip the call if there are only two blocks. See `MergeBlocking` for why.
-        if imit_len == 0 {
-            return;
-        }
-        if B::FLAG && cfg!(not(feature = "mini")) {
-            #[cfg(not(feature = "mini"))]
-            deinterleave_imitation(imit, imit_len, *buf, mid_key, f);
-        } else {
-            deinterleave_imitation_nobuf(imit, imit_len, mid_key, f);
+        if imit_len != 0 {
+            if B::FLAG && cfg!(not(feature = "mini")) {
+                #[cfg(not(feature = "mini"))]
+                deinterleave_imitation(imit, imit_len, *buf, mid_key, f);
+            } else {
+                deinterleave_imitation_nobuf(imit, imit_len, mid_key, f);
+            }
         }
     }
 }
@@ -399,7 +396,7 @@ mod tests {
         let block_len = 3;
         let mut rng = test_rng();
 
-        for num_blocks in (0..=8).step_by(2) {
+        for num_blocks in (2..=8).step_by(2) {
             for pad in 0..ary_len - (num_blocks + num_blocks * block_len) {
                 let imit = 0;
                 let blocks = imit + num_blocks + pad;

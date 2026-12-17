@@ -365,7 +365,7 @@ TEST(SayhiSortTest, InterleaveBlocks) {
     SsizeT block_len = 3;
     auto rng = GetPerTestRNG();
 
-    for (SsizeT num_blocks = 0; num_blocks <= 8; num_blocks += 2) {
+    for (SsizeT num_blocks = 2; num_blocks <= 8; num_blocks += 2) {
         for (SsizeT pad = 0; pad < ary_len - (num_blocks + num_blocks * block_len); ++pad) {
             Iterator imit = ary.begin();
             Iterator blocks = imit + num_blocks + pad;
